@@ -1,0 +1,10 @@
+# Build intermediates inside Source/
+Source/bin/
+Source/obj/
+*.user
+*.suo
+.vs/
+
+# User runtime profile overrides
+UserData/
+selftest_report.txt

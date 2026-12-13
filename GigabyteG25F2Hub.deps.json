@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v9.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v9.0": {
+      "GigabyteG25F2Hub/1.0.0": {
+        "runtime": {
+          "GigabyteG25F2Hub.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "GigabyteG25F2Hub/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
