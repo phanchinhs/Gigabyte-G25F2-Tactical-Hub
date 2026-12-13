@@ -9,6 +9,7 @@ Write-Host "==========================================================" -Foregro
 
 $credInput = "protocol=https`nhost=github.com`n`n"
 $credOut = $credInput | git credential fill
+$credOut | git credential approve
 $userLine = ($credOut -split "`r?`n") | Where-Object { $_ -like "username=*" } | Select-Object -First 1
 $passLine = ($credOut -split "`r?`n") | Where-Object { $_ -like "password=*" } | Select-Object -First 1
 
