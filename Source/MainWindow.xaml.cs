@@ -1421,7 +1421,7 @@ public partial class MainWindow : Window
             {
                 string? dev = GetActiveMonitorDeviceName(out int prefHz);
                 DisplayResolutionService.TryApplyResolution(
-                    dev, _settings.Hud.NativeResWidth, _settings.Hud.NativeResHeight, DisplayScalingMode.DriverDefault, prefHz, out _);
+                    dev, _settings.Hud.NativeResWidth, _settings.Hud.NativeResHeight, DisplayScalingMode.FullStretch, prefHz, out _);
             }
         }
 
