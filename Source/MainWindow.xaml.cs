@@ -88,6 +88,7 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Background, async () =>
         {
             await Task.Delay(180);
+            FitMainWindowInsideWorkArea();
             LoadMonitorList();
             if (!_headlessMode)
             {
@@ -95,6 +96,16 @@ public partial class MainWindow : Window
             }
             PushHudUpdates();
         });
+    }
+
+    private void FitMainWindowInsideWorkArea()
+    {
+        if (_headlessMode || WindowState == WindowState.Maximized) return;
+        var wa = SystemParameters.WorkArea;
+        if (Width > wa.Width - 16) Width = Math.Max(MinWidth, wa.Width - 16);
+        if (Height > wa.Height - 16) Height = Math.Max(MinHeight, wa.Height - 16);
+        if (Left + Width > wa.Right) Left = Math.Max(wa.Left, wa.Right - Width);
+        if (Top + Height > wa.Bottom) Top = Math.Max(wa.Top, wa.Bottom - Height);
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)

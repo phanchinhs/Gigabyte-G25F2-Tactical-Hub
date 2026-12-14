@@ -19,7 +19,7 @@ public partial class App : System.Windows.Application
         if (e.Args.Contains("--self-test"))
         {
             int code = RunSelfTest();
-            Shutdown(code);
+            Environment.Exit(code);
             return;
         }
 
@@ -27,7 +27,7 @@ public partial class App : System.Windows.Application
         {
             var (ok, msg) = GameOverlayCompatibilityService.ApplyValorantOverlayFix(1920, 1080);
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "valorant_fix_result.txt"), $"OK={ok} | {msg}", Encoding.UTF8);
-            Shutdown(ok ? 0 : 1);
+            Environment.Exit(ok ? 0 : 1);
             return;
         }
 
@@ -36,7 +36,7 @@ public partial class App : System.Windows.Application
         {
             string outDir = e.Args[capIdx + 1];
             CaptureDocumentationScreenshots(outDir);
-            Shutdown(0);
+            Environment.Exit(0);
             return;
         }
 
