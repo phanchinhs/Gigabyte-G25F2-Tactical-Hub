@@ -38,7 +38,7 @@
                     <Border Width="4" Height="34" Background="{StaticResource AccentOrange}" CornerRadius="2" Margin="0,0,12,0"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="GIGABYTE G25F 2" FontWeight="Bold" FontSize="15.5" Foreground="{StaticResource TextPrimary}"/>
-                        <TextBlock Text="TACTICAL OSD HUB v2.0" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrange}" Margin="0,2,0,0"/>
+                        <TextBlock Text="TACTICAL OSD HUB v2.1" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrange}" Margin="0,2,0,0"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -136,14 +136,21 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Màn hình áp dụng:"
+                        <Button x:Name="BtnAdminElevate"
+                                Content="Nâng quyền Admin"
+                                ToolTip="Chạy với quyền Administrator để phím tắt và tâm ngắm không bị Windows UIPI chặn trong các game chạy quyền cao"
+                                Style="{StaticResource SecondaryBtn}"
+                                Padding="11,7"
+                                Margin="0,0,12,0"
+                                Click="BtnAdminElevate_Click"/>
+                        <TextBlock Text="Màn hình:"
                                    Foreground="{StaticResource TextSecondary}"
                                    VerticalAlignment="Center"
                                    FontSize="12.5"
-                                   Margin="0,0,10,0"/>
+                                   Margin="0,0,8,0"/>
                         <ComboBox x:Name="CmbMonitors"
                                   Style="{StaticResource TacticalComboBox}"
-                                  Width="310"
+                                  Width="275"
                                   DisplayMemberPath="DisplayTitle"
                                   SelectionChanged="CmbMonitors_SelectionChanged"
                                   Margin="0,0,8,0"/>
@@ -236,6 +243,36 @@
                 <!-- RIGHT EDITOR AREA (Fully Scrollable so NOTHING clips at any resolution!) -->
                 <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                     <StackPanel>
+                        <!-- SMART VALORANT OVERLAY COMPATIBILITY BANNER (Auto-hides once optimized) -->
+                        <Border x:Name="BannerValorantFix"
+                                Visibility="Collapsed"
+                                Background="#1F1914"
+                                BorderBrush="{StaticResource AccentOrange}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,10"
+                                Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Phát hiện VALORANT đang bật Toàn màn hình độc quyền / DirectFlip (Sẽ che tâm ngắm khi vào game!)"
+                                               FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrange}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="TxtBannerValorantSub"
+                                               Text="Bấm nút bên phải để tự động chuyển cấu hình VALORANT sang Toàn màn hình cửa sổ 1920x1080 &amp; tắt DirectFlip (an toàn 100% với Vanguard)."
+                                               FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="2"
+                                        Content="Sửa Hiển Thị VALORANT Ngay"
+                                        Style="{StaticResource PrimaryBtn}"
+                                        VerticalAlignment="Center"
+                                        Click="BtnFixValorant_Click"/>
+                            </Grid>
+                        </Border>
+
                         <!-- VALORANT PROFILE CODE CARD -->
                         <Border Background="{StaticResource BgSurface}"
                                 BorderBrush="{StaticResource BorderSubtle}"
@@ -873,6 +910,30 @@
             <!-- ==================== TAB 5: MULTI-MONITOR COMPATIBILITY & SYSTEM ==================== -->
             <ScrollViewer x:Name="ViewMultiMon" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="20,16,20,20">
+                    <!-- VALORANT & FULLSCREEN GAME ANTI-OCCLUSION CARD -->
+                    <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="20" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Chống Ẩn Tâm Ngắm &amp; Phím Tắt Trong VALORANT / Game DirectX" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentOrange}"/>
+                            <TextBlock x:Name="TxtGameCompatSummary"
+                                       Text="Đang kiểm tra chế độ hiển thị của VALORANT và cờ DirectFlip trên Windows..."
+                                       TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource StatusGreen}" Margin="0,5,0,12"/>
+
+                            <WrapPanel>
+                                <Button Content="Tối Ưu Tự Động Cho VALORANT (Windowed Fullscreen + Tắt DirectFlip)"
+                                        Style="{StaticResource PrimaryBtn}"
+                                        Margin="0,0,10,8"
+                                        Click="BtnFixValorant_Click"/>
+                                <Button Content="Chọn thêm Game khác (.EXE) để chống ẩn Tâm"
+                                        Style="{StaticResource SecondaryBtn}"
+                                        Margin="0,0,0,8"
+                                        Click="BtnFixCustomGameExe_Click"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="Cơ chế hoạt động (An toàn 100% với Riot Vanguard / VAC / EAC): Không can thiệp bộ nhớ hay tiêm DLL vào game. Hệ thống chỉ đặt cấu hình hiển thị sang 'Toàn màn hình cửa sổ' (Windowed Fullscreen) và tắt cờ Windows 11 DirectFlip (SwapEffectUpgradeEnable=0) để Windows DWM luôn vẽ lớp phủ trên cùng."
+                                       TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Detected Monitors List -->
                     <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="20" Margin="0,0,0,16">
                         <StackPanel>

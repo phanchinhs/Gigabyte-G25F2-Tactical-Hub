@@ -8,41 +8,15 @@ using GigabyteG25F2Hub.Services;
 
 namespace GigabyteG25F2Hub.Overlay;
 
-/// <summary>
-/// 1:1 Physical-Pixel Click-Through Crosshair Overlay Window.
-/// Supports automatic hide while holding Right Mouse Button (ADS) and smooth 60fps Rainbow Chroma cycling.
-/// </summary>
 public class CrosshairOverlayWindow : Window
 {
-    private const int GWL_EXSTYLE = -20;
-    private const int WS_EX_TRANSPARENT = 0x00000020;
-    private const int WS_EX_TOOLWINDOW = 0x00000080;
-    private const int WS_EX_LAYERED = 0x00080000;
-    private const int WS_EX_NOACTIVATE = 0x08000000;
-
-    private static readonly IntPtr HWND_TOPMOST = new(-1);
-    private const uint SWP_NOACTIVATE = 0x0010;
-    private const uint SWP_SHOWWINDOW = 0x0040;
-    private const uint SWP_NOMOVE = 0x0002;
-    private const uint SWP_NOSIZE = 0x0001;
-
     private const int VK_RBUTTON = 0x02;
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern int GetWindowLong(IntPtr hwnd, int index);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern int SetWindowLong(IntPtr hwnd, int index, int newStyle);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool SetWindowPos(
-        IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
     private readonly System.Windows.Controls.Image _image;
-    private readonly DispatcherTimer _topmostTimer;
+    private readonly DispatcherTimer _topmostWatchdog;
     private readonly DispatcherTimer _dynamicTimer;
     private CrosshairProfile _currentProfile = ValorantCodeParser.CreateValorantDefaults();
     private int _monitorIndex = 0;
@@ -79,21 +53,35 @@ public class CrosshairOverlayWindow : Window
 
         SourceInitialized += OnSourceInitialized;
 
-        _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-        _topmostTimer.Tick += (_, _) => EnsureTopmost();
-        _topmostTimer.Start();
+        // Fast 200ms Z-order watchdog — zero work unless an external window climbed above us
+        _topmostWatchdog = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _topmostWatchdog.Tick += (_, _) =>
+        {
+            if (IsVisible && _hwnd != IntPtr.Zero)
+                OverlayWin32Helper.EnsureTopOfZOrder(_hwnd);
+        };
+        _topmostWatchdog.Start();
+
+        OverlayWin32Helper.ExternalForegroundWindowChanged += OnExternalForegroundChanged;
 
         _dynamicTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
         _dynamicTimer.Tick += OnDynamicTick;
     }
 
+    private void OnExternalForegroundChanged()
+    {
+        if (!IsVisible || _hwnd == IntPtr.Zero) return;
+        Dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
+        {
+            if (IsVisible && _hwnd != IntPtr.Zero)
+                OverlayWin32Helper.EnsureTopOfZOrder(_hwnd, forceCycle: true);
+        });
+    }
+
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         _hwnd = new WindowInteropHelper(this).Handle;
-        int exStyle = GetWindowLong(_hwnd, GWL_EXSTYLE);
-        SetWindowLong(_hwnd, GWL_EXSTYLE,
-            exStyle | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
-
+        OverlayWin32Helper.ApplyOverlayExtendedStyles(_hwnd);
         RepositionToMonitorCenter();
         Redraw();
     }
@@ -153,21 +141,22 @@ public class CrosshairOverlayWindow : Window
         int idx = Math.Clamp(_monitorIndex, 0, screens.Length - 1);
         var bounds = screens[idx].Bounds;
 
-        int boxPx = CrosshairRenderer.BufferSize; // 321 physical pixels (exact center index = 160)
+        int boxPx = CrosshairRenderer.BufferSize;
         int physCenterX = bounds.Left + (bounds.Width / 2) + _currentProfile.ScreenOffsetX;
         int physCenterY = bounds.Top + (bounds.Height / 2) + _currentProfile.ScreenOffsetY;
 
-        int winLeftPx = physCenterX - (boxPx / 2); // physCenterX - 160 -> pixel index 160 lands on physCenterX!
+        int winLeftPx = physCenterX - (boxPx / 2);
         int winTopPx = physCenterY - (boxPx / 2);
 
-        SetWindowPos(
+        OverlayWin32Helper.ApplyOverlayExtendedStyles(_hwnd);
+        OverlayWin32Helper.SetWindowPos(
             _hwnd,
-            HWND_TOPMOST,
+            OverlayWin32Helper.HWND_TOPMOST,
             winLeftPx,
             winTopPx,
             boxPx,
             boxPx,
-            SWP_NOACTIVATE | (IsVisible ? SWP_SHOWWINDOW : 0));
+            OverlayWin32Helper.SWP_NOACTIVATE | (IsVisible ? OverlayWin32Helper.SWP_SHOWWINDOW : 0));
 
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Redraw);
     }
@@ -179,7 +168,6 @@ public class CrosshairOverlayWindow : Window
             _currentProfile,
             _currentProfile.RainbowChromaEnabled ? _chromaHue : null);
 
-        // Map bitmap 1:1 to physical screen pixels regardless of Windows DPI scaling
         double scaleForCustomImg = !string.IsNullOrWhiteSpace(_currentProfile.CustomImagePath)
             ? Math.Clamp(_currentProfile.Scale, 0.25, 5.0)
             : 1.0;
@@ -189,15 +177,10 @@ public class CrosshairOverlayWindow : Window
         _image.Source = bmp;
     }
 
-    private void EnsureTopmost()
-    {
-        if (!IsVisible || _hwnd == IntPtr.Zero) return;
-        SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-    }
-
     protected override void OnClosed(EventArgs e)
     {
-        _topmostTimer.Stop();
+        OverlayWin32Helper.ExternalForegroundWindowChanged -= OnExternalForegroundChanged;
+        _topmostWatchdog.Stop();
         _dynamicTimer.Stop();
         base.OnClosed(e);
     }

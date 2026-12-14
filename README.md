@@ -1,4 +1,4 @@
-# GIGABYTE G25F 2 — Tactical OSD & Valorant Crosshair Hub v2.0
+# GIGABYTE G25F 2 — Tactical OSD & Valorant Crosshair Hub v2.1
 
 Bộ phần mềm điều khiển màn hình **OSD Sidekick / Game Assist** và **Lớp phủ Tâm ngắm Pixel-Perfect 1:1 (hỗ trợ nhập/xuất trực tiếp Mã tâm Valorant)** được thiết kế chuyên biệt cho màn hình **Gigabyte G25F 2 (200Hz SS IPS)** — đồng thời **tương thích hoàn toàn với thiết lập Đa màn hình (Dual / Triple Monitor) và mọi thương hiệu màn hình trên Windows 10/11**.
 
@@ -10,7 +10,10 @@ Bộ phần mềm điều khiển màn hình **OSD Sidekick / Game Assist** và 
 
 * **Động cơ dựng tâm Pixel-Perfect 1:1 (`WriteableBitmap` `321×321` BGRA32):** Vẽ trực tiếp từng điểm ảnh phần cứng thay vì vector sub-pixel, đảm bảo **tâm chữ thập / tâm cộng (`+`) cân xứng gương 100% ở cả 4 nhánh Trái – Phải – Trên – Dưới** trên mọi độ dày chẵn (`2px, 4px...`) lẫn lẻ (`1px, 3px...`) và không bị méo ở mọi mức phóng đại Windows DPI (`100%`, `125%`, `150%`).
 * **Nhập & Xuất trực tiếp Mã Tâm Valorant (`0;P;...` & `0;s;1;P;...`):** Hỗ trợ đầy đủ bảng màu Valorant (`c;0..8`), mã màu HEX tùy chỉnh (`u;RRGGBBAA`), viền đen (`h, t, o`), chấm giữa (`d, z, a`), thanh trong tách ngang/dọc (`0b, 0t, 0l, 0v, 0g, 0o, 0a`) và thanh ngoài (`1b, 1t, 1l, 1v, 1o, 1a`).
-* **Tự động ẩn tâm khi giữ Chuột Phải ngắm ADS:** Tâm phủ tự động ẩn mượt khi bạn giữ chuột phải bật ống ngắm trong game (Marshal, Operator, Vandal ADS...) và tự hiện lại ngay khi nhả chuột.
+* **Chống ẩn Tâm ngắm & Phím tắt trong VALORANT / Game DirectX 11–12 (Mới trên v2.1):**
+  * Tự động phát hiện và chuyển cấu hình hiển thị VALORANT sang **Toàn màn hình cửa sổ (`Windowed Fullscreen`)** + tắt cờ **Windows 11 DirectFlip (`SwapEffectUpgradeEnable=0`)** để Windows DWM luôn vẽ lớp phủ trên cùng mà không cần tiêm DLL (an toàn 100% với Riot Vanguard).
+  * Bộ giữ thứ tự lớp phủ **`OverlayWin32Helper` (`WS_EX_TOPMOST` + `EVENT_SYSTEM_FOREGROUND` + `GW_HWNDPREV`)** tự động đẩy tâm ngắm và HUD lên trên ngay khoảnh khắc Alt-Tab vào game.
+  * **Bộ giữ màu Black Equalizer & Bộ đọc phím tắt kép** đảm bảo màu sắc không bị DirectX reset và phím `F6 / F7 / F8 / F9 / Alt+Z` luôn ăn ngay trong trận.
 * **Trọn bộ Gigabyte Game Assist & Eagle Eye:** Bổ sung đầy đủ **Gaming Timer** (đếm ngược 45s Spike Valorant / 40s Bomb CS2 / mục tiêu), **Gaming Counter** (`F7` cộng mạng hạ gục), **Refresh Rate HUD** (báo tần số quét Hz thực tế), **Display Alignment** (vạch căn ghép đa màn hình) và kính ngắm phóng đại trung tâm **Eagle Eye (`Alt + Z`)**.
 * **System Dashboard HUD:** Theo dõi trực tiếp `% tải CPU`, `dung lượng RAM`, `tần số quét Hz` và `đồng hồ thời gian thực` ngay trên góc màn hình chơi game với mức tiêu thụ tài nguyên xấp xỉ `0%`.
 * **Điều khiển Hiển thị Lai Kép (Hybrid DDC/CI + GPU Color LUT `0ms`):** Điều khiển Độ sáng, Độ tương phản, **Black Equalizer (Tăng sáng góc tối FPS)**, **Low Blue Light (Lọc ánh sáng xanh)**, Cân màu 3 kênh R/G/B, Âm lượng loa màn và Cổng tín hiệu HDMI/DP mà **không cần cáp USB Upstream**.

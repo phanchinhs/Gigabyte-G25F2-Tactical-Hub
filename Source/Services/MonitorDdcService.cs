@@ -481,7 +481,44 @@ public sealed class MonitorDdcService : IDisposable
     {
         if (monitorIndex < 0 || monitorIndex >= _monitors.Count) return;
         var mon = _monitors[monitorIndex];
+        mon.Brightness = 50;
+        mon.Contrast = 50;
+        mon.BlackEqualizer = 10;
+        mon.LowBlueLight = 0;
+        mon.RedGain = 100;
+        mon.GreenGain = 100;
+        mon.BlueGain = 100;
         ApplyGpuGammaLut(mon.DeviceName, 50, 50, 10, 100, 100, 100);
+    }
+
+    /// <summary>
+    /// Re-applies active non-neutral GPU Color / Black Equalizer LUTs after a DirectX game window takes focus
+    /// (since DirectX games often reset the display gamma ramp on focus transition).
+    /// </summary>
+    public void ReapplyActiveGpuLuts()
+    {
+        foreach (var mon in _monitors)
+        {
+            bool hasCustomLut = mon.BlackEqualizer != 10 || mon.LowBlueLight != 0 ||
+                                (!mon.SupportsDdc && (mon.Brightness != 50 || mon.Contrast != 50 ||
+                                                      mon.RedGain != 100 || mon.GreenGain != 100 || mon.BlueGain != 100));
+            if (!hasCustomLut) continue;
+
+            int effectiveGreen = (int)Math.Round(mon.GreenGain * (1.0 - mon.LowBlueLight * 0.012));
+            int effectiveBlue = (int)Math.Round(mon.BlueGain * (1.0 - mon.LowBlueLight * 0.032));
+
+            if (mon.SupportsDdc)
+            {
+                ApplyGpuGammaLut(mon.DeviceName, 50, 50, mon.BlackEqualizer, 100,
+                    mon.SupportsRgbGain ? 100 : effectiveGreen,
+                    mon.SupportsRgbGain ? 100 : effectiveBlue);
+            }
+            else
+            {
+                ApplyGpuGammaLut(mon.DeviceName, mon.Brightness, mon.Contrast, mon.BlackEqualizer,
+                    mon.RedGain, effectiveGreen, effectiveBlue);
+            }
+        }
     }
 
     private static void ApplyGpuGammaLut(string deviceName, int brightness, int contrast, int blackEq, int rGain, int gGain, int bGain)

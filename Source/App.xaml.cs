@@ -23,6 +23,14 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        if (e.Args.Contains("--fix-valorant"))
+        {
+            var (ok, msg) = GameOverlayCompatibilityService.ApplyValorantOverlayFix(1920, 1080);
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "valorant_fix_result.txt"), $"OK={ok} | {msg}", Encoding.UTF8);
+            Shutdown(ok ? 0 : 1);
+            return;
+        }
+
         int capIdx = Array.IndexOf(e.Args, "--capture-screenshots");
         if (capIdx >= 0 && capIdx + 1 < e.Args.Length)
         {

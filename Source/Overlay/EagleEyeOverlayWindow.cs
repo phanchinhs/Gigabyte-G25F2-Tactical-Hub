@@ -93,14 +93,23 @@ public class EagleEyeOverlayWindow : Window
 
         _captureTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _captureTimer.Tick += OnCaptureTick;
+        OverlayWin32Helper.ExternalForegroundWindowChanged += OnExternalForegroundChanged;
+    }
+
+    private void OnExternalForegroundChanged()
+    {
+        if (!IsVisible || _hwnd == IntPtr.Zero) return;
+        Dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
+        {
+            if (IsVisible && _hwnd != IntPtr.Zero)
+                OverlayWin32Helper.EnsureTopOfZOrder(_hwnd, forceCycle: true);
+        });
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         _hwnd = new WindowInteropHelper(this).Handle;
-        int exStyle = GetWindowLong(_hwnd, GWL_EXSTYLE);
-        SetWindowLong(_hwnd, GWL_EXSTYLE,
-            exStyle | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+        OverlayWin32Helper.ApplyOverlayExtendedStyles(_hwnd);
 
         try { SetWindowDisplayAffinity(_hwnd, WDA_EXCLUDEFROMCAPTURE); } catch { }
         Reposition();
@@ -144,6 +153,7 @@ public class EagleEyeOverlayWindow : Window
     private void OnCaptureTick(object? sender, EventArgs e)
     {
         if (!_settings.EagleEyeEnabled) return;
+        if (_hwnd != IntPtr.Zero) OverlayWin32Helper.EnsureTopOfZOrder(_hwnd);
 
         if (_settings.EagleEyeOnlyOnRightClick)
         {
@@ -204,6 +214,7 @@ public class EagleEyeOverlayWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        OverlayWin32Helper.ExternalForegroundWindowChanged -= OnExternalForegroundChanged;
         _captureTimer.Stop();
         base.OnClosed(e);
     }

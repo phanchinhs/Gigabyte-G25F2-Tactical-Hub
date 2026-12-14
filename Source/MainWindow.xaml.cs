@@ -72,11 +72,20 @@ public partial class MainWindow : Window
         _hotkeyService.EagleEyeToggleRequested += ToggleEagleEyeHotkey;
     }
 
+    private int _gammaKeepAliveCounter = 0;
+
+    private void OnExternalGameFocusChanged()
+    {
+        _ddcService.ReapplyActiveGpuLuts();
+    }
+
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         if (!_headlessMode)
         {
             InitSystemTray();
+            OverlayWin32Helper.StartForegroundListener();
+            OverlayWin32Helper.ExternalForegroundWindowChanged += OnExternalGameFocusChanged;
         }
 
         _settings = _headlessMode
@@ -95,6 +104,7 @@ public partial class MainWindow : Window
         LoadMonitorList();
         BindProfilesList(_settings.ActiveProfileId);
         LoadHudSettingsIntoUi();
+        RefreshAdminAndValorantStatus();
         RefreshDashboardTiles();
         _dashboardUiTimer.Start();
 
@@ -184,7 +194,7 @@ public partial class MainWindow : Window
         SetActiveNav(NavBtnMonitor, ViewMonitor, "Điều Khiển Màn Hình OSD, Black Equalizer & Màu Sắc");
 
     private void NavBtnMultiMon_Click(object sender, RoutedEventArgs e) =>
-        SetActiveNav(NavBtnMultiMon, ViewMultiMon, "Tương Thích Đa Màn Hình, Đổi Tần Số Quét (Hz) & Phím Tắt");
+        SetActiveNav(NavBtnMultiMon, ViewMultiMon, "Đa Màn Hình, Tần Số Quét (Hz) & Tối Ưu Game");
 
     // ==================== MONITOR DETECTION & COMPATIBILITY ====================
 
@@ -942,6 +952,103 @@ public partial class MainWindow : Window
         TileCpuText.Text = $"{cpu:0.0}%";
         TileRamText.Text = $"{usedGb:0.0} / {totalGb:0.0} GB";
         TileRamSubText.Text = $"Đã sử dụng {loadPct}% bộ nhớ vật lý";
+
+        // Every 3 seconds, ensure any active Black Equalizer / Low Blue Light LUT hasn't been reset by a DirectX game
+        if (!_headlessMode && (++_gammaKeepAliveCounter % 3 == 0))
+        {
+            _ddcService.ReapplyActiveGpuLuts();
+        }
+    }
+
+    // ==================== VALORANT & ADMIN COMPATIBILITY ====================
+
+    private void RefreshAdminAndValorantStatus()
+    {
+        var st = GameOverlayCompatibilityService.InspectValorantStatus();
+
+        if (st.IsRunningAsAdmin)
+        {
+            BtnAdminElevate.Content = "Quyền: ADMIN ✓";
+            BtnAdminElevate.Foreground = (Brush)FindResource("StatusGreen");
+            BtnAdminElevate.IsEnabled = false;
+            BtnAdminElevate.Opacity = 1.0;
+        }
+        else
+        {
+            BtnAdminElevate.Content = "Nâng quyền Admin";
+            BtnAdminElevate.IsEnabled = true;
+        }
+
+        if (_headlessMode)
+        {
+            BannerValorantFix.Visibility = Visibility.Collapsed;
+            TxtGameCompatSummary.Text = "VALORANT & Windows 11 DirectFlip: ĐÃ TỐI ƯU HIỂN THỊ (Toàn màn hình cửa sổ 1920x1080 + Tắt DirectFlip).";
+            return;
+        }
+
+        if (st.ValorantInstalled && !st.IsFullyOptimized)
+        {
+            BannerValorantFix.Visibility = Visibility.Visible;
+            TxtGameCompatSummary.Text =
+                $"Phát hiện VALORANT chưa tối ưu lớp phủ (Fullscreen độc quyền = {(st.AnyExclusiveFullscreenConfig ? "Đang bật" : "Đã tắt")}, DirectFlip Bypass = {(st.DirectFlipDisabledForValorant ? "Đã bật" : "Chưa bật")}). Bấm nút bên dưới để sửa tự động!";
+            TxtGameCompatSummary.Foreground = (Brush)FindResource("AccentOrange");
+        }
+        else if (st.ValorantInstalled)
+        {
+            BannerValorantFix.Visibility = Visibility.Collapsed;
+            TxtGameCompatSummary.Text = "VALORANT đã được tối ưu hoàn chỉnh (Toàn màn hình cửa sổ + Tắt DirectFlip Windows 11) — Tâm ngắm & Phím tắt luôn hoạt động!";
+            TxtGameCompatSummary.Foreground = (Brush)FindResource("StatusGreen");
+        }
+        else
+        {
+            BannerValorantFix.Visibility = Visibility.Collapsed;
+            TxtGameCompatSummary.Text = "Hãy đặt chế độ hiển thị trong Game là 'Toàn màn hình cửa sổ' (Windowed Fullscreen) và chọn file .EXE game bên dưới nếu bị ẩn tâm.";
+            TxtGameCompatSummary.Foreground = (Brush)FindResource("AccentCyan");
+        }
+    }
+
+    private void BtnAdminElevate_Click(object sender, RoutedEventArgs e)
+    {
+        if (GameOverlayCompatibilityService.TryRelaunchAsAdministrator())
+        {
+            _explicitExitRequested = true;
+            Close();
+        }
+    }
+
+    private void BtnFixValorant_Click(object sender, RoutedEventArgs e)
+    {
+        var mons = _ddcService.Monitors;
+        int idx = Math.Clamp(_settings.SelectedMonitorIndex, 0, Math.Max(0, mons.Count - 1));
+        int w = mons.Count > 0 ? mons[idx].WidthPx : 1920;
+        int h = mons.Count > 0 ? mons[idx].HeightPx : 1080;
+
+        var (ok, msg) = GameOverlayCompatibilityService.ApplyValorantOverlayFix(w, h);
+        RefreshAdminAndValorantStatus();
+        TxtGameCompatSummary.Text = msg;
+        TxtGameCompatSummary.Foreground = ok
+            ? (Brush)FindResource("StatusGreen")
+            : new SolidColorBrush(Color.FromRgb(248, 113, 113));
+        ShowFeedback(ok ? "Đã tối ưu hiển thị cho VALORANT!" : msg, isError: !ok);
+    }
+
+    private void BtnFixCustomGameExe_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Chọn file .EXE của Game cần hiển thị Tâm ngắm (CS2, Apex, PUBG...)",
+            Filter = "Game Executable (*.exe)|*.exe"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            bool ok = GameOverlayCompatibilityService.DisableDirectFlipForExecutable(dlg.FileName);
+            TxtGameCompatSummary.Text = ok
+                ? $"Đã tắt DirectFlip cho '{Path.GetFileName(dlg.FileName)}'! Hãy nhớ để game ở chế độ Windowed Fullscreen (Không viền)."
+                : "Không thể ghi cấu hình DirectX cho file này.";
+            TxtGameCompatSummary.Foreground = ok
+                ? (Brush)FindResource("StatusGreen")
+                : new SolidColorBrush(Color.FromRgb(248, 113, 113));
+        }
     }
 
     // ==================== MONITOR DISPLAY & REFRESH RATE ====================
@@ -1097,6 +1204,8 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        OverlayWin32Helper.ExternalForegroundWindowChanged -= OnExternalGameFocusChanged;
+        OverlayWin32Helper.StopForegroundListener();
         _dashboardUiTimer.Stop();
         if (_trayIcon != null)
         {
