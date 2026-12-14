@@ -225,6 +225,8 @@ public static class GameOverlayCompatibilityService
             UpsertIniKey(lines, sectionIdx, ref nextSectionIdx, "ResolutionSizeY", nativeH.ToString());
             UpsertIniKey(lines, sectionIdx, ref nextSectionIdx, "LastUserConfirmedResolutionSizeX", nativeW.ToString());
             UpsertIniKey(lines, sectionIdx, ref nextSectionIdx, "LastUserConfirmedResolutionSizeY", nativeH.ToString());
+            UpsertIniKey(lines, sectionIdx, ref nextSectionIdx, "bShouldLetterbox", "False");
+            UpsertIniKey(lines, sectionIdx, ref nextSectionIdx, "LastConfirmedShouldLetterbox", "False");
 
             File.WriteAllLines(iniPath, lines);
             return true;

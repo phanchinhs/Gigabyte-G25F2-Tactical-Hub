@@ -1,7 +1,7 @@
 <Window x:Class="GigabyteG25F2Hub.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="GIGABYTE G25F 2 — Tactical OSD &amp; Crosshair Hub v2.0"
+        Title="GIGABYTE G25F 2 — Tactical OSD &amp; Crosshair Hub v2.2"
         Width="1260"
         Height="820"
         MinWidth="980"
@@ -38,7 +38,7 @@
                     <Border Width="4" Height="34" Background="{StaticResource AccentOrange}" CornerRadius="2" Margin="0,0,12,0"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="GIGABYTE G25F 2" FontWeight="Bold" FontSize="15.5" Foreground="{StaticResource TextPrimary}"/>
-                        <TextBlock Text="TACTICAL OSD HUB v2.1" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrange}" Margin="0,2,0,0"/>
+                        <TextBlock Text="TACTICAL OSD HUB v2.2" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrange}" Margin="0,2,0,0"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -67,7 +67,7 @@
                             Click="NavBtnMonitor_Click"/>
 
                     <Button x:Name="NavBtnMultiMon"
-                            Content="Đa Màn Hình &amp; Phím Tắt"
+                            Content="Tỉ Lệ Màn, Hz &amp; Đa Màn"
                             Style="{StaticResource SidebarNavBtn}"
                             Click="NavBtnMultiMon_Click"/>
                 </StackPanel>
@@ -84,8 +84,8 @@
                             <TextBlock Text="Phím tắt nhanh trong game" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentCyan}" Margin="0,0,0,4"/>
                             <TextBlock Text="F8 : Bật / Tắt Tâm ngắm" FontSize="11.5" Foreground="{StaticResource TextSecondary}"/>
                             <TextBlock Text="F9 : Đổi Mẫu tâm kế tiếp" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                            <TextBlock Text="Alt+R : Đổi tỉ lệ 1280×720" FontSize="11.5" Foreground="{StaticResource AccentOrange}" FontWeight="SemiBold" Margin="0,2,0,0"/>
                             <TextBlock Text="F6 : Bấm giờ · F7 : Đếm +1" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
-                            <TextBlock Text="Alt+Z : Kính ngắm Eagle Eye" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </Border>
 
@@ -700,6 +700,7 @@
                                        TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,4,0,12"/>
 
                             <WrapPanel Margin="0,0,0,12">
+                                <CheckBox x:Name="ChkAntiCheatSafeEagle" Content="Khóa an toàn Anti-Cheat (Vô hiệu Eagle Eye khi bắn VALORANT/CS2)" Foreground="{StaticResource StatusGreen}" FontWeight="SemiBold" Checked="OnHudSettingChanged" Unchecked="OnHudSettingChanged"/>
                                 <CheckBox x:Name="ChkEagleEye" Content="Bật Kính ngắm Eagle Eye (Alt + Z)" Checked="OnHudSettingChanged" Unchecked="OnHudSettingChanged"/>
                                 <CheckBox x:Name="ChkEagleEyeRmb" Content="Chỉ hiện phóng đại khi đang giữ Chuột Phải" Checked="OnHudSettingChanged" Unchecked="OnHudSettingChanged"/>
                             </WrapPanel>
@@ -907,9 +908,75 @@
                 </Grid>
             </ScrollViewer>
 
-            <!-- ==================== TAB 5: MULTI-MONITOR COMPATIBILITY & SYSTEM ==================== -->
+            <!-- ==================== TAB 5: RESOLUTION / ASPECT RATIO, MULTI-MONITOR & SYSTEM ==================== -->
             <ScrollViewer x:Name="ViewMultiMon" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="20,16,20,20">
+
+                    <!-- GAME RESOLUTION & ASPECT RATIO SWITCHER (1280x720 / 4:3 STRETCHED / 16:9) -->
+                    <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="20" Margin="0,0,0,16">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Đổi Tỉ Lệ Màn Hình &amp; Độ Phân Giải Bắn Game (1280×720 / 4:3 Stretched — Phím tắt Alt + R)"
+                                           FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentCyan}" TextWrapping="Wrap"/>
+                                <Border Grid.Column="1" Background="#1B2331" CornerRadius="5" Padding="10,4" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtCurrentActiveResBadge" Text="Hiện tại: 1920 × 1080 (16:9)" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource StatusGreen}"/>
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Text="Khi chơi VALORANT ở chế độ Toàn màn hình cửa sổ (để hiện tâm ngắm), game sẽ chạy theo đúng độ phân giải màn hình bạn chọn dưới đây — Tâm ngắm sẽ tự động căn lại chính giữa màn hình mới!"
+                                       TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="Chọn nhanh tỉ lệ bắn FPS / VALORANT phổ biến (1 chạm):" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <WrapPanel Margin="0,0,0,14">
+                                <Button Content="1280 × 720 (16:9 Valorant HD)" Style="{StaticResource PrimaryBtn}" Margin="0,0,8,8" Tag="1280x720" Click="BtnQuickRes_Click"/>
+                                <Button Content="1920 × 1080 (16:9 Full HD Gốc)" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,8" Tag="1920x1080" Click="BtnQuickRes_Click"/>
+                                <Button Content="1600 × 900 (16:9 HD+)" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,8" Tag="1600x900" Click="BtnQuickRes_Click"/>
+                                <Button Content="1280 × 960 (4:3 Stretched)" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,8" Tag="1280x960" Click="BtnQuickRes_Click"/>
+                                <Button Content="1400 × 1050 (4:3 Nét cao)" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,8" Tag="1400x1050" Click="BtnQuickRes_Click"/>
+                                <Button Content="1024 × 768 (4:3 Classic)" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,8" Tag="1024x768" Click="BtnQuickRes_Click"/>
+                                <Button Content="1280 × 1024 (5:4 Siêu giãn)" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,8" Tag="1280x1024" Click="BtnQuickRes_Click"/>
+                            </WrapPanel>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="265"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Text="Độ phân giải Game (Alt+R):" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}"/>
+                                <ComboBox x:Name="CmbGameResolutions" Grid.Column="2" Style="{StaticResource TacticalComboBox}" DisplayMemberPath="DisplayLabel"/>
+
+                                <TextBlock Grid.Column="4" Text="Co giãn tỉ lệ:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}"/>
+                                <ComboBox x:Name="CmbScalingMode" Grid.Column="6" Style="{StaticResource TacticalComboBox}" SelectionChanged="CmbScalingMode_SelectionChanged">
+                                    <ComboBoxItem Content="Kéo giãn Full màn (Không viền đen)"/>
+                                    <ComboBoxItem Content="Giữ tỉ lệ theo Driver GPU"/>
+                                    <ComboBoxItem Content="Căn giữa 1:1 (Có viền đen)"/>
+                                </ComboBox>
+                            </Grid>
+
+                            <WrapPanel Margin="0,0,0,10">
+                                <Button Content="Áp dụng Độ phân giải Game đang chọn" Style="{StaticResource PrimaryBtn}" Margin="0,0,8,6" Click="BtnApplySelectedRes_Click"/>
+                                <Button Content="Đổi qua lại Game ↔ Gốc (Alt + R)" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,6" Click="BtnToggleGameNativeRes_Click"/>
+                                <Button Content="Khôi phục 1920 × 1080 Gốc" Style="{StaticResource SecondaryBtn}" Margin="0,0,12,6" Click="BtnRestoreNativeRes_Click"/>
+                                <TextBlock x:Name="TxtResSwitchFeedback" Text="" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource StatusGreen}" TextWrapping="Wrap"/>
+                            </WrapPanel>
+
+                            <WrapPanel>
+                                <CheckBox x:Name="ChkAutoResValorant" Content="Tự động chuyển sang độ phân giải Game (VD: 1280×720) khi mở VALORANT &amp; tự trả về Gốc khi thoát game" Checked="OnHudSettingChanged" Unchecked="OnHudSettingChanged"/>
+                                <CheckBox x:Name="ChkRestoreResOnExit" Content="Tự trả về 1920×1080 gốc khi đóng hẳn phần mềm" Checked="OnHudSettingChanged" Unchecked="OnHudSettingChanged"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
                     <!-- VALORANT & FULLSCREEN GAME ANTI-OCCLUSION CARD -->
                     <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="20" Margin="0,0,0,16">
                         <StackPanel>
@@ -1000,9 +1067,9 @@
                                 <UniformGrid Columns="2">
                                     <TextBlock Text="• F8 : Bật / Tắt nhanh lớp phủ Tâm ngắm" Margin="0,3" Foreground="{StaticResource TextPrimary}"/>
                                     <TextBlock Text="• F9 : Chuyển sang Mẫu tâm kế tiếp trong thư viện" Margin="0,3" Foreground="{StaticResource TextPrimary}"/>
+                                    <TextBlock Text="• Alt + R : Đổi nhanh Tỉ lệ màn Game (1280×720) ↔ Gốc" Margin="0,3" Foreground="{StaticResource AccentOrange}" FontWeight="SemiBold"/>
                                     <TextBlock Text="• F6 : Bắt đầu / Tạm dừng đồng hồ Gaming Timer" Margin="0,3" Foreground="{StaticResource TextPrimary}"/>
                                     <TextBlock Text="• F7 : Cộng +1 nhanh vào bộ đếm Gaming Counter" Margin="0,3" Foreground="{StaticResource TextPrimary}"/>
-                                    <TextBlock Text="• Alt + Z : Bật / Tắt kính ngắm phóng đại Eagle Eye" Margin="0,3" Foreground="{StaticResource TextPrimary}"/>
                                     <TextBlock Text="• F10 : Ẩn / Hiện nhanh cửa sổ điều khiển chính" Margin="0,3" Foreground="{StaticResource TextPrimary}"/>
                                 </UniformGrid>
                             </Border>

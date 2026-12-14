@@ -97,4 +97,14 @@ public class TacticalHudSettings
 
     // System Behavior
     public bool MinimizeToTrayOnClose { get; set; } = false;
+    public bool AntiCheatSafeLockEagleEye { get; set; } = true;
+
+    // Game Resolution & Aspect Ratio Switcher (Default: 1280x720 for Valorant!)
+    public int GameResWidth { get; set; } = 1280;
+    public int GameResHeight { get; set; } = 720;
+    public int NativeResWidth { get; set; } = 1920;
+    public int NativeResHeight { get; set; } = 1080;
+    public int ScalingModeIndex { get; set; } = 0; // 0 = FullStretch (No black bars), 1 = Default Aspect, 2 = Centered
+    public bool AutoSwitchResForValorant { get; set; } = false;
+    public bool RestoreNativeResOnExit { get; set; } = true;
 }

@@ -70,13 +70,31 @@ public partial class MainWindow : Window
         _hotkeyService.TimerToggleRequested += () => _hudWindow.ToggleTimerStartPause();
         _hotkeyService.CounterIncrementRequested += IncrementCounterHotkey;
         _hotkeyService.EagleEyeToggleRequested += ToggleEagleEyeHotkey;
+        _hotkeyService.ResolutionToggleRequested += ToggleGameAndNativeResolution;
     }
 
     private int _gammaKeepAliveCounter = 0;
+    private bool _valorantWasRunning = false;
+    private bool _switchedByAppSession = false;
 
     private void OnExternalGameFocusChanged()
     {
         _ddcService.ReapplyActiveGpuLuts();
+    }
+
+    private void OnSystemDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        // Wait briefly for Windows Screen.AllScreens bounds to settle after resolution change, then recenter overlays!
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, async () =>
+        {
+            await Task.Delay(180);
+            LoadMonitorList();
+            if (!_headlessMode)
+            {
+                _overlayWindow.UpdateCrosshair(_activeProfile, _settings.SelectedMonitorIndex);
+            }
+            PushHudUpdates();
+        });
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -86,6 +104,7 @@ public partial class MainWindow : Window
             InitSystemTray();
             OverlayWin32Helper.StartForegroundListener();
             OverlayWin32Helper.ExternalForegroundWindowChanged += OnExternalGameFocusChanged;
+            SystemEvents.DisplaySettingsChanged += OnSystemDisplaySettingsChanged;
         }
 
         _settings = _headlessMode
@@ -133,6 +152,7 @@ public partial class MainWindow : Window
         menu.Items.Add("Mở Giao Diện Điều Khiển (F10)", null, (_, _) => Dispatcher.Invoke(ShowHubWindow));
         menu.Items.Add("Bật / Tắt Tâm Ngắm (F8)", null, (_, _) => Dispatcher.Invoke(ToggleOverlayVisibility));
         menu.Items.Add("Đổi Mẫu Tâm Kế Tiếp (F9)", null, (_, _) => Dispatcher.Invoke(CycleNextPreset));
+        menu.Items.Add("Đổi Tỉ Lệ Màn Game 1280×720 ↔ Gốc (Alt+R)", null, (_, _) => Dispatcher.Invoke(ToggleGameAndNativeResolution));
         menu.Items.Add("Bật / Tắt Kính Ngắm Eagle Eye (Alt+Z)", null, (_, _) => Dispatcher.Invoke(ToggleEagleEyeHotkey));
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add("Thoát hoàn toàn", null, (_, _) => Dispatcher.Invoke(() =>
@@ -275,9 +295,40 @@ public partial class MainWindow : Window
         int curHzIdx = mon.AvailableHz.IndexOf(mon.CurrentHz);
         CmbRefreshRates.SelectedIndex = curHzIdx >= 0 ? curHzIdx : 0;
 
+        PopulateResolutionControls(mon);
+
         TileDisplayHzText.Text = $"{mon.CurrentHz} Hz";
         TileDisplayResText.Text = $"{mon.FriendlyName} · {mon.ResolutionText}";
         _suppressMonitorEvents = false;
+    }
+
+    private void PopulateResolutionControls(DetectedMonitorInfo mon)
+    {
+        var modes = DisplayResolutionService.GetSupportedResolutions(mon.DeviceName);
+        if (modes.Count > 0)
+        {
+            // Remember the monitor's highest resolution as Native default (e.g. 1920x1080)
+            var maxMode = modes[0];
+            if (_settings.Hud.NativeResWidth < maxMode.Width)
+            {
+                _settings.Hud.NativeResWidth = maxMode.Width;
+                _settings.Hud.NativeResHeight = maxMode.Height;
+            }
+        }
+
+        CmbGameResolutions.ItemsSource = modes;
+        var selectedMode = modes.FirstOrDefault(m =>
+                               m.Width == _settings.Hud.GameResWidth && m.Height == _settings.Hud.GameResHeight)
+                           ?? modes.FirstOrDefault(m => m.Width == 1280 && m.Height == 720)
+                           ?? modes.FirstOrDefault();
+
+        if (selectedMode != null)
+        {
+            CmbGameResolutions.SelectedItem = selectedMode;
+        }
+
+        string curAspect = DisplayResolutionService.ComputeAspectRatioString(mon.WidthPx, mon.HeightPx);
+        TxtCurrentActiveResBadge.Text = $"Hiện tại: {mon.WidthPx} × {mon.HeightPx} ({curAspect} · {mon.CurrentHz}Hz)";
     }
 
     // ==================== CROSSHAIR STUDIO ====================
@@ -797,8 +848,11 @@ public partial class MainWindow : Window
         TxtCounterLabel.Text = h.CounterLabel;
         CmbHudCorner.SelectedIndex = Math.Clamp(h.HudCorner, 0, 3);
 
-        ChkEagleEye.IsChecked = h.EagleEyeEnabled;
+        ChkAntiCheatSafeEagle.IsChecked = h.AntiCheatSafeLockEagleEye;
+        ChkEagleEye.IsChecked = !h.AntiCheatSafeLockEagleEye && h.EagleEyeEnabled;
+        ChkEagleEye.IsEnabled = !h.AntiCheatSafeLockEagleEye;
         ChkEagleEyeRmb.IsChecked = h.EagleEyeOnlyOnRightClick;
+        ChkEagleEyeRmb.IsEnabled = !h.AntiCheatSafeLockEagleEye;
         SldEagleZoom.Value = Math.Clamp(h.EagleEyeZoom, 1.5, 4.0);
         LblEagleZoom.Text = $"{h.EagleEyeZoom:0.0}x";
         SldEagleSize.Value = Math.Clamp(h.EagleEyeSizePx, 140, 380);
@@ -810,6 +864,10 @@ public partial class MainWindow : Window
         ChkDashClock.IsChecked = h.DashShowClock;
         SldHudOpacity.Value = Math.Clamp(h.HudOpacity, 0.30, 1.0);
         LblHudOpacity.Text = $"{Math.Round(h.HudOpacity * 100)}%";
+
+        CmbScalingMode.SelectedIndex = Math.Clamp(h.ScalingModeIndex, 0, 2);
+        ChkAutoResValorant.IsChecked = h.AutoSwitchResForValorant;
+        ChkRestoreResOnExit.IsChecked = h.RestoreNativeResOnExit;
 
         ChkCloseToTray.IsChecked = h.MinimizeToTrayOnClose;
         ChkRunAtStartup.IsChecked = IsStartupEnabled();
@@ -830,7 +888,21 @@ public partial class MainWindow : Window
         h.CounterLabel = TxtCounterLabel.Text;
         h.HudCorner = Math.Max(0, CmbHudCorner.SelectedIndex);
 
-        h.EagleEyeEnabled = ChkEagleEye.IsChecked == true;
+        h.AntiCheatSafeLockEagleEye = ChkAntiCheatSafeEagle.IsChecked == true;
+        ChkEagleEye.IsEnabled = !h.AntiCheatSafeLockEagleEye;
+        ChkEagleEyeRmb.IsEnabled = !h.AntiCheatSafeLockEagleEye;
+        if (h.AntiCheatSafeLockEagleEye)
+        {
+            _suppressHudEvents = true;
+            ChkEagleEye.IsChecked = false;
+            _suppressHudEvents = false;
+            h.EagleEyeEnabled = false;
+        }
+        else
+        {
+            h.EagleEyeEnabled = ChkEagleEye.IsChecked == true;
+        }
+
         h.EagleEyeOnlyOnRightClick = ChkEagleEyeRmb.IsChecked == true;
         h.EagleEyeZoom = SldEagleZoom.Value;
         LblEagleZoom.Text = $"{h.EagleEyeZoom:0.0}x";
@@ -843,6 +915,10 @@ public partial class MainWindow : Window
         h.DashShowClock = ChkDashClock.IsChecked == true;
         h.HudOpacity = SldHudOpacity.Value;
         LblHudOpacity.Text = $"{Math.Round(h.HudOpacity * 100)}%";
+
+        h.ScalingModeIndex = Math.Clamp(CmbScalingMode.SelectedIndex, 0, 2);
+        h.AutoSwitchResForValorant = ChkAutoResValorant.IsChecked == true;
+        h.RestoreNativeResOnExit = ChkRestoreResOnExit.IsChecked == true;
 
         h.MinimizeToTrayOnClose = ChkCloseToTray.IsChecked == true;
     }
@@ -939,6 +1015,7 @@ public partial class MainWindow : Window
 
     private void ToggleEagleEyeHotkey()
     {
+        if (_settings.Hud.AntiCheatSafeLockEagleEye) return; // Locked for Anti-Cheat safety
         _settings.Hud.EagleEyeEnabled = !_settings.Hud.EagleEyeEnabled;
         _suppressHudEvents = true;
         ChkEagleEye.IsChecked = _settings.Hud.EagleEyeEnabled;
@@ -953,10 +1030,129 @@ public partial class MainWindow : Window
         TileRamText.Text = $"{usedGb:0.0} / {totalGb:0.0} GB";
         TileRamSubText.Text = $"Đã sử dụng {loadPct}% bộ nhớ vật lý";
 
-        // Every 3 seconds, ensure any active Black Equalizer / Low Blue Light LUT hasn't been reset by a DirectX game
         if (!_headlessMode && (++_gammaKeepAliveCounter % 3 == 0))
         {
             _ddcService.ReapplyActiveGpuLuts();
+            CheckAutoValorantResolutionSwitch();
+        }
+    }
+
+    // ==================== GAME RESOLUTION & ASPECT RATIO SWITCHING ====================
+
+    private string? GetActiveMonitorDeviceName(out int preferredHz)
+    {
+        var mons = _ddcService.Monitors;
+        int idx = Math.Clamp(_settings.SelectedMonitorIndex, 0, Math.Max(0, mons.Count - 1));
+        if (mons.Count > 0)
+        {
+            preferredHz = mons[idx].MaxHz;
+            return mons[idx].DeviceName;
+        }
+        preferredHz = 120;
+        return null;
+    }
+
+    private void ApplyTargetResolution(int width, int height, bool saveAsGameTarget)
+    {
+        if (saveAsGameTarget && !(width == _settings.Hud.NativeResWidth && height == _settings.Hud.NativeResHeight))
+        {
+            _settings.Hud.GameResWidth = width;
+            _settings.Hud.GameResHeight = height;
+            ProfileStorageService.Save(_settings);
+        }
+
+        string? dev = GetActiveMonitorDeviceName(out int prefHz);
+        var scaling = (DisplayScalingMode)Math.Clamp(_settings.Hud.ScalingModeIndex, 0, 2);
+
+        bool ok = DisplayResolutionService.TryApplyResolution(dev, width, height, scaling, prefHz, out string msg);
+        if (ok)
+        {
+            _switchedByAppSession = !(width == _settings.Hud.NativeResWidth && height == _settings.Hud.NativeResHeight);
+            LoadMonitorList();
+            if (!_headlessMode)
+            {
+                _overlayWindow.UpdateCrosshair(_activeProfile, _settings.SelectedMonitorIndex);
+                PushHudUpdates();
+            }
+        }
+
+        TxtResSwitchFeedback.Text = msg;
+        TxtResSwitchFeedback.Foreground = ok
+            ? (Brush)FindResource("StatusGreen")
+            : new SolidColorBrush(Color.FromRgb(248, 113, 113));
+    }
+
+    private void BtnQuickRes_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button btn && btn.Tag is string tag)
+        {
+            var parts = tag.Split('x');
+            if (parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h))
+            {
+                ApplyTargetResolution(w, h, saveAsGameTarget: true);
+            }
+        }
+    }
+
+    private void BtnApplySelectedRes_Click(object sender, RoutedEventArgs e)
+    {
+        if (CmbGameResolutions.SelectedItem is DisplayResolutionMode mode)
+        {
+            ApplyTargetResolution(mode.Width, mode.Height, saveAsGameTarget: true);
+        }
+    }
+
+    private void BtnToggleGameNativeRes_Click(object sender, RoutedEventArgs e) => ToggleGameAndNativeResolution();
+
+    private void BtnRestoreNativeRes_Click(object sender, RoutedEventArgs e)
+    {
+        ApplyTargetResolution(_settings.Hud.NativeResWidth, _settings.Hud.NativeResHeight, saveAsGameTarget: false);
+    }
+
+    private void ToggleGameAndNativeResolution()
+    {
+        if (CmbGameResolutions.SelectedItem is DisplayResolutionMode mode &&
+            !(mode.Width == _settings.Hud.NativeResWidth && mode.Height == _settings.Hud.NativeResHeight))
+        {
+            _settings.Hud.GameResWidth = mode.Width;
+            _settings.Hud.GameResHeight = mode.Height;
+        }
+
+        string? dev = GetActiveMonitorDeviceName(out _);
+        var (curW, curH, _) = DisplayResolutionService.GetCurrentResolution(dev);
+
+        bool currentlyAtGameRes = (curW == _settings.Hud.GameResWidth && curH == _settings.Hud.GameResHeight);
+        if (currentlyAtGameRes)
+        {
+            ApplyTargetResolution(_settings.Hud.NativeResWidth, _settings.Hud.NativeResHeight, saveAsGameTarget: false);
+        }
+        else
+        {
+            ApplyTargetResolution(_settings.Hud.GameResWidth, _settings.Hud.GameResHeight, saveAsGameTarget: true);
+        }
+    }
+
+    private void CmbScalingMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressHudEvents || !IsLoaded) return;
+        ReadUiIntoHudSettings();
+        ProfileStorageService.Save(_settings);
+    }
+
+    private void CheckAutoValorantResolutionSwitch()
+    {
+        if (!_settings.Hud.AutoSwitchResForValorant) return;
+
+        bool valRunning = System.Diagnostics.Process.GetProcessesByName("VALORANT-Win64-Shipping").Length > 0;
+        if (valRunning && !_valorantWasRunning)
+        {
+            _valorantWasRunning = true;
+            ApplyTargetResolution(_settings.Hud.GameResWidth, _settings.Hud.GameResHeight, saveAsGameTarget: false);
+        }
+        else if (!valRunning && _valorantWasRunning)
+        {
+            _valorantWasRunning = false;
+            ApplyTargetResolution(_settings.Hud.NativeResWidth, _settings.Hud.NativeResHeight, saveAsGameTarget: false);
         }
     }
 
@@ -1018,10 +1214,13 @@ public partial class MainWindow : Window
 
     private void BtnFixValorant_Click(object sender, RoutedEventArgs e)
     {
-        var mons = _ddcService.Monitors;
-        int idx = Math.Clamp(_settings.SelectedMonitorIndex, 0, Math.Max(0, mons.Count - 1));
-        int w = mons.Count > 0 ? mons[idx].WidthPx : 1920;
-        int h = mons.Count > 0 ? mons[idx].HeightPx : 1080;
+        int w = _settings.Hud.GameResWidth > 0 ? _settings.Hud.GameResWidth : 1280;
+        int h = _settings.Hud.GameResHeight > 0 ? _settings.Hud.GameResHeight : 720;
+        if (CmbGameResolutions.SelectedItem is DisplayResolutionMode selectedMode)
+        {
+            w = selectedMode.Width;
+            h = selectedMode.Height;
+        }
 
         var (ok, msg) = GameOverlayCompatibilityService.ApplyValorantOverlayFix(w, h);
         RefreshAdminAndValorantStatus();
@@ -1204,6 +1403,17 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        if (!_headlessMode)
+        {
+            SystemEvents.DisplaySettingsChanged -= OnSystemDisplaySettingsChanged;
+            if (_switchedByAppSession && _settings.Hud.RestoreNativeResOnExit)
+            {
+                string? dev = GetActiveMonitorDeviceName(out int prefHz);
+                DisplayResolutionService.TryApplyResolution(
+                    dev, _settings.Hud.NativeResWidth, _settings.Hud.NativeResHeight, DisplayScalingMode.DriverDefault, prefHz, out _);
+            }
+        }
+
         OverlayWin32Helper.ExternalForegroundWindowChanged -= OnExternalGameFocusChanged;
         OverlayWin32Helper.StopForegroundListener();
         _dashboardUiTimer.Stop();

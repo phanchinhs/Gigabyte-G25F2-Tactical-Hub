@@ -1,4 +1,4 @@
-# GIGABYTE G25F 2 — Tactical OSD & Valorant Crosshair Hub v2.1
+# GIGABYTE G25F 2 — Tactical OSD & Valorant Crosshair Hub v2.2
 
 Bộ phần mềm điều khiển màn hình **OSD Sidekick / Game Assist** và **Lớp phủ Tâm ngắm Pixel-Perfect 1:1 (hỗ trợ nhập/xuất trực tiếp Mã tâm Valorant)** được thiết kế chuyên biệt cho màn hình **Gigabyte G25F 2 (200Hz SS IPS)** — đồng thời **tương thích hoàn toàn với thiết lập Đa màn hình (Dual / Triple Monitor) và mọi thương hiệu màn hình trên Windows 10/11**.
 
@@ -10,7 +10,11 @@ Bộ phần mềm điều khiển màn hình **OSD Sidekick / Game Assist** và 
 
 * **Động cơ dựng tâm Pixel-Perfect 1:1 (`WriteableBitmap` `321×321` BGRA32):** Vẽ trực tiếp từng điểm ảnh phần cứng thay vì vector sub-pixel, đảm bảo **tâm chữ thập / tâm cộng (`+`) cân xứng gương 100% ở cả 4 nhánh Trái – Phải – Trên – Dưới** trên mọi độ dày chẵn (`2px, 4px...`) lẫn lẻ (`1px, 3px...`) và không bị méo ở mọi mức phóng đại Windows DPI (`100%`, `125%`, `150%`).
 * **Nhập & Xuất trực tiếp Mã Tâm Valorant (`0;P;...` & `0;s;1;P;...`):** Hỗ trợ đầy đủ bảng màu Valorant (`c;0..8`), mã màu HEX tùy chỉnh (`u;RRGGBBAA`), viền đen (`h, t, o`), chấm giữa (`d, z, a`), thanh trong tách ngang/dọc (`0b, 0t, 0l, 0v, 0g, 0o, 0a`) và thanh ngoài (`1b, 1t, 1l, 1v, 1o, 1a`).
-* **Chống ẩn Tâm ngắm & Phím tắt trong VALORANT / Game DirectX 11–12 (Mới trên v2.1):**
+* **Đổi Tỉ Lệ Màn Hình & Độ Phân Giải Bắn Game 1 Chạm (`1280×720` / `4:3 Stretched` — Mới trên v2.2):**
+  * Chuyển nhanh giữa độ phân giải bắn FPS (**`1280×720` 16:9 Valorant HD**, **`1280×960` / `1400×1050` / `1024×768` 4:3 Stretched**, **`1280×1024` 5:4**) và độ phân giải gốc **`1920×1080`** ngay bằng phím tắt **`Alt + R`** mà vẫn giữ tần số quét tối đa (`Hz`) và kéo giãn toàn màn không viền đen (`DMDFO_STRETCH`).
+  * **Tự động căn lại tọa độ Tâm ngắm & HUD chính giữa màn hình mới** ngay khoảnh khắc đổi độ phân giải (`SystemEvents.DisplaySettingsChanged`), hỗ trợ tự đổi sang `1280×720` khi mở VALORANT và tự trả về `1920×1080` khi thoát game.
+  * Tích hợp sẵn **Khóa an toàn Anti-Cheat** (vô hiệu hóa Eagle Eye mặc định để bảo vệ tài khoản VALORANT / CS2).
+* **Chống ẩn Tâm ngắm & Phím tắt trong VALORANT / Game DirectX 11–12:**
   * Tự động phát hiện và chuyển cấu hình hiển thị VALORANT sang **Toàn màn hình cửa sổ (`Windowed Fullscreen`)** + tắt cờ **Windows 11 DirectFlip (`SwapEffectUpgradeEnable=0`)** để Windows DWM luôn vẽ lớp phủ trên cùng mà không cần tiêm DLL (an toàn 100% với Riot Vanguard).
   * Bộ giữ thứ tự lớp phủ **`OverlayWin32Helper` (`WS_EX_TOPMOST` + `EVENT_SYSTEM_FOREGROUND` + `GW_HWNDPREV`)** tự động đẩy tâm ngắm và HUD lên trên ngay khoảnh khắc Alt-Tab vào game.
   * **Bộ giữ màu Black Equalizer & Bộ đọc phím tắt kép** đảm bảo màu sắc không bị DirectX reset và phím `F6 / F7 / F8 / F9 / Alt+Z` luôn ăn ngay trong trận.
@@ -95,6 +99,7 @@ Khác với cách vẽ hình chữ nhật phụ thuộc DPI thông thường d�
 | :---: | :--- |
 | **`F8`** | Bật / Tắt nhanh lớp phủ Tâm ngắm trên màn hình |
 | **`F9`** | Chuyển nhanh sang Mẫu tâm ngắm kế tiếp trong thư viện |
+| **`Alt + R`** | Chuyển đổi qua lại **Độ phân giải Game (`1280×720` / `4:3 Stretched`) ↔ Độ phân giải Gốc (`1920×1080`)** |
 | **`F6`** | Bắt đầu / Tạm dừng đồng hồ **Gaming Timer** |
 | **`F7`** | Cộng `+1` nhanh vào bộ đếm **Gaming Counter** |
 | **`Alt + Z`** | Bật / Tắt kính ngắm phóng đại **Eagle Eye** |
